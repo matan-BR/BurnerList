@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Burner List</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #e8e0d4;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    /* --- Hamburger & Sidebar --- */
+    .hamburger {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 200;
+      background: #fffdf7;
+      border: 1px solid #ddd8cf;
+      border-radius: 6px;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: background 0.15s;
+    }
+    .hamburger:hover { background: #f5f0e8; }
+    .hamburger span {
+      display: block;
+      width: 18px;
+      height: 2px;
+      background: #6b6258;
+      border-radius: 1px;
+      transition: all 0.2s;
+    }
+    .hamburger.open span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+    .hamburger.open span:nth-child(2) { opacity: 0; }
+    .hamburger.open span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); }
+
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.15);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .sidebar-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: -320px;
+      width: 300px;
+      height: 100vh;
+      background: #fffdf7;
+      z-index: 150;
+      box-shadow: 4px 0 24px rgba(0,0,0,0.08);
+      transition: left 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar.open { left: 0; }
+
+    .sidebar-header {
+      padding: 60px 20px 16px;
+      border-bottom: 1px solid #e8e2d9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sidebar-header h2 {
+      font-family: 'Caveat', cursive;
+      font-size: 24px;
+      color: #3a3530;
+    }
+
+    .sidebar-footer {
+      padding: 12px 20px;
+      border-top: 1px solid #e8e2d9;
+      display: flex;
+      gap: 8px;
+    }
+    .sidebar-footer button {
+      flex: 1;
+      background: none;
+      border: 1px solid #ddd8cf;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: 'Inter', sans-serif;
+      color: #6b6258;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .sidebar-footer button:hover { background: #f5f0e8; }
+
+    .new-list-btn {
+      background: #6b6258;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .new-list-btn:hover { background: #544d44; }
+
+    .sidebar-lists {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 0;
+    }
+
+    .sidebar-list-item {
+      padding: 12px 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.12s;
+      border-left: 3px solid transparent;
+    }
+    .sidebar-list-item:hover { background: rgba(180, 165, 140, 0.08); }
+    .sidebar-list-item.active {
+      background: rgba(180, 165, 140, 0.12);
+      border-left-color: #6b6258;
+    }
+
+    .sidebar-list-item .list-date {
+      font-size: 14px;
+      color: #4a4540;
+      font-weight: 500;
+    }
+    .sidebar-list-item .list-weekday {
+      font-size: 11px;
+      color: #9a9080;
+      margin-top: 2px;
+    }
+    .sidebar-list-item .list-preview {
+      font-size: 11px;
+      color: #b0a898;
+      margin-top: 3px;
+    }
+
+    .sidebar-list-item .delete-list-btn {
+      opacity: 0;
+      background: none;
+      border: none;
+      color: #c5bdb0;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 0 4px;
+      transition: opacity 0.15s, color 0.15s;
+      flex-shrink: 0;
+    }
+    .sidebar-list-item:hover .delete-list-btn { opacity: 1; }
+    .sidebar-list-item .delete-list-btn:hover { color: #c0785a; }
+
+    /* --- Paper --- */
+    .paper {
+      width: 100%;
+      max-width: 900px;
+      background: #fffdf7;
+      border-radius: 4px;
+      box-shadow:
+        0 1px 3px rgba(0,0,0,0.08),
+        0 8px 30px rgba(0,0,0,0.08),
+        inset 0 0 80px rgba(0,0,0,0.01);
+      position: relative;
+      padding: 40px 0 40px;
+      min-height: 700px;
+    }
+
+    /* Divider line on the columns only, not through the header */
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 600px;
+      position: relative;
+    }
+    .columns::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 1px;
+      height: 100%;
+      background: #ddd8cf;
+    }
+
+    .paper-header {
+      text-align: center;
+      padding: 0 40px 24px;
+      border-bottom: 1px solid #e8e2d9;
+      margin-bottom: 0;
+    }
+
+    .paper-header h1 {
+      font-family: 'Caveat', cursive;
+      font-size: 32px;
+      font-weight: 600;
+      color: #3a3530;
+      letter-spacing: 0.5px;
+    }
+
+    .paper-header .date {
+      font-size: 13px;
+      color: #9a9080;
+      margin-top: 4px;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .zone {
+      padding: 20px 28px;
+      flex: 1;
+      position: relative;
+      min-height: 180px;
+    }
+
+    .zone + .zone {
+      border-top: 1px solid #e8e2d9;
+    }
+
+    .zone-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .zone-label {
+      font-family: 'Caveat', cursive;
+      font-size: 20px;
+      font-weight: 600;
+      color: #6b6258;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .zone-subtitle {
+      font-size: 11px;
+      color: #b0a898;
+      margin-top: 2px;
+      font-style: italic;
+    }
+
+    .project-name {
+      font-weight: 600;
+      font-size: 15px;
+      color: #3a3530;
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      padding: 4px 0;
+      border-bottom: 1.5px solid #d6d0c6;
+      margin-bottom: 12px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .project-name::placeholder {
+      color: #c5bdb0;
+      font-weight: 500;
+    }
+
+    .task-list {
+      list-style: none;
+      min-height: 40px;
+    }
+
+    .task-list.drag-over {
+      background: rgba(180, 165, 140, 0.06);
+      border-radius: 6px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 8px 7px 4px;
+      border-radius: 5px;
+      cursor: grab;
+      transition: background 0.15s, opacity 0.2s;
+      position: relative;
+    }
+
+    .task-item:active { cursor: grabbing; }
+
+    .task-item:hover {
+      background: rgba(180, 165, 140, 0.08);
+    }
+
+    .task-item.dragging {
+      opacity: 0.4;
+    }
+
+    .task-item .drag-handle {
+      color: #ccc5b8;
+      font-size: 11px;
+      cursor: grab;
+      user-select: none;
+      flex-shrink: 0;
+      letter-spacing: -1px;
+    }
+
+    .task-item input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border: 1.5px solid #c5bdb0;
+      border-radius: 3px;
+      flex-shrink: 0;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s;
+    }
+
+    .task-item input[type="checkbox"]:checked {
+      background: #b0a898;
+      border-color: #b0a898;
+    }
+
+    .task-item input[type="checkbox"]:checked::after {
+      content: '✓';
+      position: absolute;
+      top: -1px;
+      left: 2px;
+      color: white;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .task-item .task-text {
+      flex: 1;
+      font-size: 14px;
+      color: #4a4540;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .task-item .task-text.completed {
+      text-decoration: line-through;
+      color: #b5ad9f;
+    }
+
+    .task-item .delete-btn {
+      opacity: 0;
+      background: none;
+      border: none;
+      color: #c5bdb0;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0 4px;
+      transition: opacity 0.15s, color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .task-item:hover .delete-btn { opacity: 1; }
+    .task-item .delete-btn:hover { color: #c0785a; }
+
+    .add-task-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      color: #b5ad9f;
+      cursor: pointer;
+      font-size: 13px;
+      padding: 6px 4px;
+      margin-top: 4px;
+      font-family: 'Inter', sans-serif;
+      transition: color 0.15s;
+    }
+
+    .add-task-btn:hover { color: #7a7060; }
+
+    .add-task-btn .plus {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    /* Drag preview */
+    .drag-preview {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1000;
+      background: #fffdf7;
+      padding: 7px 12px;
+      border-radius: 5px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+      font-size: 14px;
+      color: #4a4540;
+      font-family: 'Inter', sans-serif;
+      display: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .columns {
+        grid-template-columns: 1fr;
+      }
+      .columns::before { display: none; }
+      .zone + .zone {
+        border-top: 1px solid #e8e2d9;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Hamburger -->
+<button class="hamburger" id="hamburgerBtn">
+  <span></span><span></span><span></span>
+</button>
+
+<!-- Sidebar overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h2>My Lists</h2>
+    <button class="new-list-btn" id="newListBtn">+ New List</button>
+  </div>
+  <div class="sidebar-lists" id="sidebarLists"></div>
+  <div class="sidebar-footer">
+    <button id="exportBtn">Export Data</button>
+    <button id="importBtn">Import Data</button>
+  </div>
+  <input type="file" id="importFile" accept=".json" style="display:none" />
+</div>
+
+<!-- Paper -->
+<div class="paper">
+  <div class="paper-header">
+    <h1>Burner List</h1>
+    <div class="date" id="dateDisplay"></div>
+  </div>
+
+  <div class="columns">
+    <!-- Left Column: Front Burner (full height, open space) -->
+    <div class="column">
+      <div class="zone" id="front-burner">
+        <div class="zone-header">
+          <div>
+            <div class="zone-label">Front Burner</div>
+            <div class="zone-subtitle">Your #1 priority</div>
+          </div>
+        </div>
+        <input class="project-name" placeholder="Project name…" data-zone="front-burner" />
+        <ul class="task-list" data-zone="front-burner"></ul>
+        <button class="add-task-btn" data-zone="front-burner">
+          <span class="plus">+</span> Add task
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="column">
+      <!-- Back Burner -->
+      <div class="zone" id="back-burner">
+        <div class="zone-header">
+          <div>
+            <div class="zone-label">Back Burner</div>
+            <div class="zone-subtitle">Your #2 project</div>
+          </div>
+        </div>
+        <input class="project-name" placeholder="Project name…" data-zone="back-burner" />
+        <ul class="task-list" data-zone="back-burner"></ul>
+        <button class="add-task-btn" data-zone="back-burner">
+          <span class="plus">+</span> Add task
+        </button>
+      </div>
+
+      <!-- Kitchen Sink -->
+      <div class="zone" id="kitchen-sink">
+        <div class="zone-header">
+          <div>
+            <div class="zone-label">Kitchen Sink</div>
+            <div class="zone-subtitle">Everything else</div>
+          </div>
+        </div>
+        <ul class="task-list" data-zone="kitchen-sink"></ul>
+        <button class="add-task-btn" data-zone="kitchen-sink">
+          <span class="plus">+</span> Add task
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="drag-preview" id="dragPreview"></div>
+
+<script>
+  // --- Storage ---
+  // All lists: burner-lists = { "2026-03-27": { zones... }, ... }
+  // Active list key: burner-active
+
+  function getAllLists() {
+    try {
+      const saved = localStorage.getItem('burner-lists');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return {};
+  }
+
+  function saveAllLists(lists) {
+    localStorage.setItem('burner-lists', JSON.stringify(lists));
+  }
+
+  function getActiveKey() {
+    return localStorage.getItem('burner-active') || null;
+  }
+
+  function setActiveKey(key) {
+    localStorage.setItem('burner-active', key);
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return d.toISOString().slice(0, 10);
+  }
+
+  function makeDefaultState() {
+    return {
+      'front-burner': { name: '', tasks: [] },
+      'back-burner':  { name: '', tasks: [] },
+      'kitchen-sink': { name: '', tasks: [] },
+    };
+  }
+
+  // --- Migrate old single-list data ---
+  (function migrate() {
+    const old = localStorage.getItem('burner-list');
+    if (old) {
+      try {
+        const parsed = JSON.parse(old);
+        delete parsed['counter-space'];
+        if (!parsed['front-burner']) parsed['front-burner'] = { name: '', tasks: [] };
+        if (!parsed['back-burner']) parsed['back-burner'] = { name: '', tasks: [] };
+        if (!parsed['kitchen-sink']) parsed['kitchen-sink'] = { name: '', tasks: [] };
+        const lists = getAllLists();
+        const key = todayKey();
+        if (!lists[key]) {
+          lists[key] = parsed;
+          saveAllLists(lists);
+          setActiveKey(key);
+        }
+        localStorage.removeItem('burner-list');
+      } catch {}
+    }
+  })();
+
+  // --- Init ---
+  let lists = getAllLists();
+  let activeKey = getActiveKey();
+
+  if (!activeKey || !lists[activeKey]) {
+    const key = todayKey();
+    if (!lists[key]) {
+      lists[key] = makeDefaultState();
+      saveAllLists(lists);
+    }
+    activeKey = key;
+    setActiveKey(key);
+  }
+
+  let state = lists[activeKey];
+
+  function saveState() {
+    lists[activeKey] = state;
+    saveAllLists(lists);
+  }
+
+  // --- Date display ---
+  function formatDateKey(key) {
+    const [y, m, d] = key.split('-').map(Number);
+    const date = new Date(y, m - 1, d);
+    return {
+      full: date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+      short: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      weekday: date.toLocaleDateString('en-US', { weekday: 'long' }),
+    };
+  }
+
+  function updateDateDisplay() {
+    document.getElementById('dateDisplay').textContent = formatDateKey(activeKey).full;
+  }
+
+  updateDateDisplay();
+
+  // --- Sidebar ---
+  const hamburgerBtn = document.getElementById('hamburgerBtn');
+  const sidebar = document.getElementById('sidebar');
+  const sidebarOverlay = document.getElementById('sidebarOverlay');
+  const sidebarLists = document.getElementById('sidebarLists');
+  const newListBtn = document.getElementById('newListBtn');
+
+  function toggleSidebar() {
+    const isOpen = sidebar.classList.toggle('open');
+    sidebarOverlay.classList.toggle('open', isOpen);
+    hamburgerBtn.classList.toggle('open', isOpen);
+  }
+
+  hamburgerBtn.addEventListener('click', toggleSidebar);
+  sidebarOverlay.addEventListener('click', toggleSidebar);
+
+  function renderSidebar() {
+    sidebarLists.innerHTML = '';
+    const keys = Object.keys(lists).sort().reverse();
+    for (const key of keys) {
+      const item = document.createElement('div');
+      item.className = 'sidebar-list-item' + (key === activeKey ? ' active' : '');
+
+      const fmt = formatDateKey(key);
+      const data = lists[key];
+      const previews = [];
+      if (data['front-burner']?.name) previews.push(data['front-burner'].name);
+      if (data['back-burner']?.name) previews.push(data['back-burner'].name);
+      const previewText = previews.length ? previews.join(' · ') : 'Empty list';
+
+      item.innerHTML = `
+        <div>
+          <div class="list-date">${fmt.short}</div>
+          <div class="list-weekday">${fmt.weekday}</div>
+          <div class="list-preview">${escapeHtml(previewText)}</div>
+        </div>
+        <button class="delete-list-btn" title="Delete list">×</button>
+      `;
+
+      item.addEventListener('click', (e) => {
+        if (e.target.closest('.delete-list-btn')) return;
+        activeKey = key;
+        setActiveKey(key);
+        state = lists[activeKey];
+        updateDateDisplay();
+        render();
+        renderSidebar();
+        toggleSidebar();
+      });
+
+      item.querySelector('.delete-list-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (Object.keys(lists).length <= 1) return;
+        delete lists[key];
+        saveAllLists(lists);
+        if (key === activeKey) {
+          const remaining = Object.keys(lists).sort().reverse();
+          activeKey = remaining[0];
+          setActiveKey(activeKey);
+          state = lists[activeKey];
+          updateDateDisplay();
+          render();
+        }
+        renderSidebar();
+      });
+
+      sidebarLists.appendChild(item);
+    }
+  }
+
+  newListBtn.addEventListener('click', () => {
+    // Find the next available date starting from today
+    let d = new Date();
+    let key = d.toISOString().slice(0, 10);
+    while (lists[key]) {
+      d.setDate(d.getDate() + 1);
+      key = d.toISOString().slice(0, 10);
+    }
+    lists[key] = makeDefaultState();
+    saveAllLists(lists);
+    activeKey = key;
+    setActiveKey(key);
+    state = lists[activeKey];
+    updateDateDisplay();
+    render();
+    renderSidebar();
+  });
+
+  // --- Export / Import ---
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(lists, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'burner-lists-backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('importBtn').addEventListener('click', () => {
+    document.getElementById('importFile').click();
+  });
+
+  document.getElementById('importFile').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const imported = JSON.parse(ev.target.result);
+        // Merge: imported lists override existing ones for the same date
+        Object.assign(lists, imported);
+        saveAllLists(lists);
+        // Switch to the most recent imported list
+        const keys = Object.keys(lists).sort().reverse();
+        activeKey = keys[0];
+        setActiveKey(activeKey);
+        state = lists[activeKey];
+        updateDateDisplay();
+        render();
+        renderSidebar();
+      } catch {
+        alert('Invalid backup file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  renderSidebar();
+
+  // --- Render tasks ---
+  function render() {
+    for (const zone of Object.keys(state)) {
+      const listEl = document.querySelector(`.task-list[data-zone="${zone}"]`);
+      const nameEl = document.querySelector(`.project-name[data-zone="${zone}"]`);
+      if (!listEl) continue;
+
+      if (nameEl) nameEl.value = state[zone].name;
+
+      listEl.innerHTML = '';
+      state[zone].tasks.forEach((task, i) => {
+        const li = document.createElement('li');
+        li.className = 'task-item';
+        li.draggable = true;
+        li.dataset.zone = zone;
+        li.dataset.index = i;
+
+        li.innerHTML = `
+          <span class="drag-handle">⠿</span>
+          <input type="checkbox" ${task.done ? 'checked' : ''} />
+          <input type="text" class="task-text ${task.done ? 'completed' : ''}" value="${escapeHtml(task.text)}" placeholder="Task…" />
+          <button class="delete-btn" title="Delete">×</button>
+        `;
+
+        li.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
+          state[zone].tasks[i].done = e.target.checked;
+          li.querySelector('.task-text').classList.toggle('completed', e.target.checked);
+          saveState();
+          renderSidebar();
+        });
+
+        li.querySelector('.task-text').addEventListener('input', (e) => {
+          state[zone].tasks[i].text = e.target.value;
+          saveState();
+        });
+
+        li.querySelector('.delete-btn').addEventListener('click', () => {
+          state[zone].tasks.splice(i, 1);
+          saveState();
+          render();
+        });
+
+        li.addEventListener('dragstart', handleDragStart);
+        li.addEventListener('dragend', handleDragEnd);
+
+        listEl.appendChild(li);
+      });
+    }
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML.replace(/"/g, '&quot;');
+  }
+
+  // --- Add task ---
+  document.querySelectorAll('.add-task-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const zone = btn.dataset.zone;
+      state[zone].tasks.push({ text: '', done: false });
+      saveState();
+      render();
+      const list = document.querySelector(`.task-list[data-zone="${zone}"]`);
+      const last = list.querySelector('.task-item:last-child .task-text');
+      if (last) last.focus();
+    });
+  });
+
+  // --- Project name ---
+  document.querySelectorAll('.project-name').forEach(input => {
+    input.addEventListener('input', () => {
+      state[input.dataset.zone].name = input.value;
+      saveState();
+      renderSidebar();
+    });
+  });
+
+  // --- Drag & Drop ---
+  let dragData = null;
+
+  function handleDragStart(e) {
+    const item = e.target.closest('.task-item');
+    dragData = {
+      zone: item.dataset.zone,
+      index: parseInt(item.dataset.index),
+    };
+    item.classList.add('dragging');
+
+    const preview = document.getElementById('dragPreview');
+    preview.textContent = state[dragData.zone].tasks[dragData.index].text || 'Task';
+    preview.style.display = 'block';
+
+    const ghost = document.createElement('div');
+    ghost.style.opacity = '0';
+    document.body.appendChild(ghost);
+    e.dataTransfer.setDragImage(ghost, 0, 0);
+    setTimeout(() => ghost.remove(), 0);
+
+    e.dataTransfer.effectAllowed = 'move';
+  }
+
+  function handleDragEnd(e) {
+    document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+    document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    document.getElementById('dragPreview').style.display = 'none';
+    dragData = null;
+  }
+
+  document.addEventListener('dragover', (e) => {
+    const preview = document.getElementById('dragPreview');
+    if (preview.style.display === 'block') {
+      preview.style.left = (e.clientX + 14) + 'px';
+      preview.style.top = (e.clientY + 14) + 'px';
+    }
+  });
+
+  document.querySelectorAll('.task-list').forEach(list => {
+    list.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      list.classList.add('drag-over');
+    });
+
+    list.addEventListener('dragleave', (e) => {
+      if (!list.contains(e.relatedTarget)) {
+        list.classList.remove('drag-over');
+      }
+    });
+
+    list.addEventListener('drop', (e) => {
+      e.preventDefault();
+      list.classList.remove('drag-over');
+      if (!dragData) return;
+
+      const targetZone = list.dataset.zone;
+      const task = state[dragData.zone].tasks.splice(dragData.index, 1)[0];
+
+      const items = [...list.querySelectorAll('.task-item')];
+      let insertIndex = items.length;
+      for (let i = 0; i < items.length; i++) {
+        const rect = items[i].getBoundingClientRect();
+        if (e.clientY < rect.top + rect.height / 2) {
+          insertIndex = parseInt(items[i].dataset.index);
+          if (targetZone === dragData.zone && dragData.index < insertIndex) {
+            insertIndex--;
+          }
+          break;
+        }
+      }
+
+      state[targetZone].tasks.splice(insertIndex, 0, task);
+      saveState();
+      render();
+      dragData = null;
+    });
+  });
+
+  // --- Keyboard ---
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.classList.contains('task-text')) {
+      e.preventDefault();
+      const item = e.target.closest('.task-item');
+      const zone = item.dataset.zone;
+      const index = parseInt(item.dataset.index);
+      state[zone].tasks.splice(index + 1, 0, { text: '', done: false });
+      saveState();
+      render();
+      const list = document.querySelector(`.task-list[data-zone="${zone}"]`);
+      const next = list.querySelectorAll('.task-item')[index + 1];
+      if (next) next.querySelector('.task-text').focus();
+    }
+
+    if (e.key === 'Backspace' && e.target.classList.contains('task-text') && e.target.value === '') {
+      e.preventDefault();
+      const item = e.target.closest('.task-item');
+      const zone = item.dataset.zone;
+      const index = parseInt(item.dataset.index);
+      if (state[zone].tasks.length > 0) {
+        state[zone].tasks.splice(index, 1);
+        saveState();
+        render();
+        const list = document.querySelector(`.task-list[data-zone="${zone}"]`);
+        const prev = list.querySelectorAll('.task-item')[Math.max(0, index - 1)];
+        if (prev) prev.querySelector('.task-text').focus();
+      }
+    }
+  });
+
+  // --- Init ---
+  render();
+</script>
+
+</body>
+</html>
