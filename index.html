@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Burner List</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍳</text></svg>">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Inter:wght@400;500;600&display=swap');
 
@@ -192,14 +193,13 @@
         inset 0 0 80px rgba(0,0,0,0.01);
       position: relative;
       padding: 40px 0 40px;
-      min-height: 700px;
     }
 
     /* Divider line on the columns only, not through the header */
     .columns {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      min-height: 600px;
+      min-height: 500px;
       position: relative;
     }
     .columns::before {
@@ -240,7 +240,6 @@
 
     .zone {
       padding: 20px 28px;
-      flex: 1;
       position: relative;
       min-height: 180px;
     }
@@ -845,11 +844,14 @@
     preview.textContent = state[dragData.zone].tasks[dragData.index].text || 'Task';
     preview.style.display = 'block';
 
-    const ghost = document.createElement('div');
-    ghost.style.opacity = '0';
+    const ghost = document.createElement('canvas');
+    ghost.width = 1;
+    ghost.height = 1;
+    ghost.style.position = 'absolute';
+    ghost.style.left = '-9999px';
     document.body.appendChild(ghost);
     e.dataTransfer.setDragImage(ghost, 0, 0);
-    setTimeout(() => ghost.remove(), 0);
+    requestAnimationFrame(() => ghost.remove());
 
     e.dataTransfer.effectAllowed = 'move';
   }
